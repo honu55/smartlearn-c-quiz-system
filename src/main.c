@@ -1,109 +1,45 @@
-/*
- ==========================================================================
-   SMARTLEARN  -  Quiz and Practice System in C   
- ==========================================================================
 
-   To run this code the command is ./smartlearn.exe
-
-   WHAT THIS PROGRAM DOES
-   1. Student logs in with an ID (new students are registered).
-   2. Student can PRACTICE questions (answer shown immediately).
-   3. Student can take a QUIZ (score and percentage shown at the end).
-   4. Questions are chosen by subject, topic and difficulty (Easy/Medium/Hard).
-   5. Question order is RANDOM every time.
-   6. The program shows which topics are STRONG and which are WEAK.
-   7. Everything is saved in text files (file handling).
-
-   WHAT WAS FIXED IN THIS VERSION (Part 6 and Part 7)
-   - readFileLine now reads a long line completely, so one long line can
-     no longer "shift" all the following lines (this broke loading of
-     questions and students).
-   - readText now throws away extra typed characters, so they are not
-     read by the NEXT question by mistake.
-   - Spaces at the start/end of typed text are removed (trimSpaces), so
-     "101 " and "101" are the same student ID.
-   - A new question is saved by rewriting the whole file, so the file can
-     never get damaged.
-   - Questions are checked when loading (empty text, wrong numbers).
-   - All variables are declared at the top of each function (works in
-     every C compiler, old and new).
-
-   C TOPICS USED IN THIS PROJECT
-   - Variables and data types ..... int, double, char
-   - Conditional statements ....... if / else if / else, switch
-   - Loops ........................ for, while, do-while style menus
-   - Arrays ....................... arrays of numbers, arrays of structures
-   - Strings ...................... char arrays, strcpy, strcmp, strlen
-   - Structures ................... Question, Student, TopicStat
-   - Functions .................... many small functions, each does one job
-   - Randomization ................ rand(), srand(), time()
-   - File handling ................ fopen, fclose, fprintf, fgets
-
-   HOW TO COMPILE AND RUN
-        gcc smartlearn_beginner.c -o smartlearn
-        ./smartlearn            (on Windows:  smartlearn.exe)
-
-   FILES THAT THE PROGRAM CREATES (in the same folder)
-        questions.txt   -> all questions        (9 lines for each question)
-        students.txt    -> student profiles     (2 lines for each student)
-        results.txt     -> quiz results         (9 lines for each quiz)
-        topicstats.txt  -> topic-wise marks     (5 lines per topic per quiz)
-   Every value is stored on its OWN LINE. This makes reading very easy.
-
-   NOTE: If you used an older version before, DELETE the old .txt files
-   once, so the program creates fresh files.
- ==========================================================================
-*/
-
-#include <stdio.h>    /* printf, fgets, fopen, fprintf ...            */
-#include <stdlib.h>   /* rand, srand, atoi, atof, exit                */
-#include <string.h>   /* strcpy, strcmp, strlen, strncpy              */
-#include <time.h>     /* time (for random seed and for the date)      */
-#include <ctype.h>    /* toupper (turn 'a' into 'A')                  */
+#include <stdio.h>    // printf, fgets, fopen, fprintf ...       
+#include <stdlib.h>   // rand, srand, atoi, atof, exit                
+#include <string.h>   // strcpy, strcmp, strlen, strncpy              
+#include <time.h>     // time (for random seed and for the date)      
+#include <ctype.h>    // toupper (turn 'a' into 'A')             
 
 
-/* ==========================================================================
-   PART 1 : CONSTANTS
-   #define gives a name to a fixed value. If we want to change a size later,
-   we change it only in ONE place.
-   ========================================================================== */
+//PART 1: CONSTANTS
 
-#define MAX_Q       200     /* maximum number of questions in the bank      */
-#define MAX_TEXT    256     /* maximum length of a question text            */
-#define MAX_OPT     100     /* maximum length of one option                 */
-#define MAX_NAME    50      /* maximum length of a student name             */
-#define MAX_ID      20      /* maximum length of a student ID               */
-#define MAX_LABEL   40      /* maximum length of a subject / topic name     */
-#define MAX_TOPICS  30      /* maximum number of different topics           */
-#define MAX_STATS   100     /* maximum records in performance analysis      */
-#define LINE_SIZE   600     /* size of the temporary buffer for one line    */
+#define MAX_Q       200     // maximum number of questions in the bank
+#define MAX_TEXT    256     // maximum length of a question text            
+#define MAX_OPT     100     // maximum length of one option                 
+#define MAX_NAME    50      // maximum length of a student name             
+#define MAX_ID      20      // maximum length of a student ID               
+#define MAX_LABEL   40      // maximum length of a subject / topic name     
+#define MAX_TOPICS  30      // maximum number of different topics           
+#define MAX_STATS   100     // maximum records in performance analysis
+#define LINE_SIZE   600     // size of the temporary buffer for one line    
 
 #define Q_FILE "questions.txt"
 #define S_FILE "students.txt"
 #define R_FILE "results.txt"
 #define T_FILE "topicstats.txt"
 
-#define STRONG_LIMIT 70.0   /* percentage >= 70  -> STRONG topic            */
-#define WEAK_LIMIT   50.0   /* percentage <  50  -> WEAK topic              */
+#define STRONG_LIMIT 70.0   // percentage >= 70  -> STRONG topic            
+#define WEAK_LIMIT   50.0   // percentage <  50  -> WEAK topic      
 
+//PART 2 : STRUCTURES
 
-/* ==========================================================================
-   PART 2 : STRUCTURES
-   A structure groups different pieces of data under one name.
-   ========================================================================== */
-
-/* One multiple-choice question */
+//One multiple-choice question 
 struct Question
 {
-    char subject[MAX_LABEL];     /* example: Math                           */
-    char topic[MAX_LABEL];       /* example: Algebra                        */
-    int  difficulty;             /* 1 = Easy, 2 = Medium, 3 = Hard          */
-    char text[MAX_TEXT];         /* the question itself                     */
-    char option[4][MAX_OPT];     /* four options: option[0] is A, [1] is B..*/
-    int  correct;                /* correct option number: 1, 2, 3 or 4     */
+    char subject[MAX_LABEL];     // example: Math                     
+    char topic[MAX_LABEL];       // example: Algebra                        
+    int  difficulty;             // 1 = Easy, 2 = Medium, 3 = Hard          
+    char text[MAX_TEXT];         // the question itself                    
+    char option[4][MAX_OPT];     // four options: option[0] is A, [1] is B..
+    int  correct;                // correct option number: 1, 2, 3 or 4   
 };
 
-/* One student */
+// One student 
 struct Student
 {
     char id[MAX_ID];
@@ -115,78 +51,61 @@ struct TopicStat
 {
     char subject[MAX_LABEL];
     char topic[MAX_LABEL];
-    int  attempted;              /* how many questions were asked           */
-    int  correct;                /* how many were answered correctly        */
+    int  attempted;              // how many questions were asked           
+    int  correct;                // how many were answered correctly        
 };
 
 
-/* ==========================================================================
-   PART 3 : GLOBAL VARIABLES
-   Global variables are declared outside all functions, so EVERY function
-   can use them. We keep the main shared data here to make the code simple.
-   ========================================================================== */
 
-struct Question questions[MAX_Q];   /* the question bank (array of structures) */
-int qCount = 0;                     /* how many questions are in the bank      */
+//PART 3 : GLOBAL VARIABLES
 
-struct Student current;             /* the student who is logged in now        */
+struct Question questions[MAX_Q];   //the question bank (array of structures)
+int qCount = 0;                     //how many questions are in the bank      
 
-/* The choices of the student for practice / quiz */
-char selSubject[MAX_LABEL];         /* chosen subject                          */
-char selTopic[MAX_LABEL];           /* chosen topic ("" means all topics)      */
-int  selDifficulty;                 /* 1, 2, 3  or 0 for mixed                 */
-int  pool[MAX_Q];                   /* numbers of the matching questions       */
-int  poolCount = 0;                 /* how many questions matched              */
+struct Student current;             //the student who is logged in now        
+
+//the choices of the student for practice / quiz
+char selSubject[MAX_LABEL];         //chosen subject                         
+char selTopic[MAX_LABEL];           //chosen topic ("" means all topics)     
+int  selDifficulty;                 //1, 2, 3  or 0 for mixed                 
+int  pool[MAX_Q];                   //numbers of the matching questions       
+int  poolCount = 0;                 //how many questions matched          
 
 
-/* ==========================================================================
-   PART 4 : SMALL HELPER FUNCTIONS
-   ========================================================================== */
+//PART 4 : SMALL HELPER FUNCTIONS
 
-/* Draws a line on the screen (only for decoration). */
+//Draws a line on the screen (only for decoration)
 void drawLine()
 {
     printf("------------------------------------------------------------\n");
 }
 
-/*
-   removeNewline
-   When we read a line with fgets, the Enter key ('\n') is also stored at
-   the end of the text. This function deletes it.
-   (On Windows files, a '\r' may also be there, so we remove that too.)
-*/
-void removeNewline(char text[])
+void removeNewline(char text[]) // removes the Enter at the end of a text (if it exists)
 {
-    int len = strlen(text);                 /* length of the text */
+    int len = strlen(text);                 // length of the text
     while (len > 0 && (text[len - 1] == '\n' || text[len - 1] == '\r'))
     {
-        text[len - 1] = '\0';               /* '\0' marks the end of a string */
+        text[len - 1] = '\0';               // '\0' marks the end of a string
         len--;
     }
 }
 
-/*
-   trimSpaces
-   Removes the spaces at the START and at the END of a text.
-   Example: "  101 " becomes "101".
-   Without this, "101" and "101 " would look like two different students.
-*/
-void trimSpaces(char text[])
+void trimSpaces(char text[]) // removes spaces and tabs at the start and end of a text
 {
     int start = 0;
     int end = strlen(text) - 1;
     int i = 0;
 
-    while (text[start] == ' ' || text[start] == '\t')
+    while (text[start] == ' ' || text[start] == '\t') // skip spaces at the start
     {
-        start++;                            /* skip spaces at the start */
+        start++;                            // skip spaces at the start
     }
     while (end >= start && (text[end] == ' ' || text[end] == '\t'))
     {
-        end--;                              /* skip spaces at the end   */
+        end--;                              // skip spaces at the end
     }
 
-    while (start <= end)                    /* move the good part to the front */
+    while (start <= end)                    // move the good part to the front
     {
         text[i] = text[start];
         i++;
@@ -195,12 +114,8 @@ void trimSpaces(char text[])
     text[i] = '\0';
 }
 
-/*
-   readText
-   Shows a message (prompt) and reads one line typed by the user.
-   size = the maximum number of characters that the text variable can hold.
-*/
-void readText(char prompt[], char text[], int size)
+void readText(char prompt[], char text[], int size) /*reads a line of text from the user,
+                                              trims spaces and removes the Enter at the end*/
 {
     char temp[300];
     int c;
@@ -230,7 +145,7 @@ void readText(char prompt[], char text[], int size)
     removeNewline(temp);
     trimSpaces(temp);
 
-    /* copy at most (size-1) characters, so that we never overflow the array */
+    // copy at most (size-1) characters, so that we never overflow the array
     strncpy(text, temp, size - 1);
     text[size - 1] = '\0';
 }
@@ -239,7 +154,7 @@ void readText(char prompt[], char text[], int size)
    readNumber
    Keeps asking until the user types a whole number between low and high.
    This protects the program from wrong input like letters.
-*/
+*/ 
 int readNumber(char prompt[], int low, int high)
 {
     char input[50];
@@ -270,15 +185,15 @@ void shuffle(int list[], int n)
 
     for (i = n - 1; i > 0; i--)
     {
-        j = rand() % (i + 1);               /* random number from 0 to i */
+        j = rand() % (i + 1);               // random number from 0 to i 
 
-        temp    = list[i];                  /* swap list[i] and list[j]  */
+        temp    = list[i];                  // swap list[i] and list[j]  
         list[i] = list[j];
         list[j] = temp;
     }
 }
 
-/* Converts the difficulty number into a word: 1 -> "Easy" and so on. */
+// Converts the difficulty number into a word: 1 -> "Easy" and so on. 
 void getDifficultyName(int d, char name[])
 {
     if (d == 1)
@@ -291,54 +206,37 @@ void getDifficultyName(int d, char name[])
         strcpy(name, "Mixed");
 }
 
-/* Puts today's date and time into text, for example "2026-10-09 14:30". */
+// Puts today's date and time into text, for example "2026-10-09 14:30". 
 void getCurrentDate(char text[])
 {
-    time_t now = time(NULL);                /* seconds since 1970      */
-    struct tm *t = localtime(&now);         /* break into year, month..*/
+    time_t now = time(NULL);                // seconds since 1970      
+    struct tm *t = localtime(&now);         // break into year, month..
     strftime(text, 30, "%Y-%m-%d %H:%M", t);
 }
 
 
-/* ==========================================================================
-   PART 5 : FILE HELPER FUNCTIONS
-   Opening a file:   FILE *f = fopen("name.txt", mode);
-        mode "r" = read   |  "w" = write (erases old data)  |  "a" = append
-   After use, ALWAYS close it:  fclose(f);
-   ========================================================================== */
+//PART 5 : FILE HELPER FUNCTIONS
 
-/*
-   readFileLine   (FIXED)
-   Reads ONE line from a file into text (without the Enter at the end).
-   Returns 1 if a line was read, and 0 if the file has ended.
-
-   FIX: the line is first read into a big temporary box (600 characters),
-   and then copied into "text" with a safe size. Before, a line longer than
-   "size" was cut in the middle and its second half was read as the NEXT
-   line. That shifted all the data and broke questions and students.
-*/
-int readFileLine(FILE *f, char text[], int size)
+int readFileLine(FILE *f, char text[], int size) //reads one line from an open file, trims spaces and removes the Enter at the end
 {
     char temp[LINE_SIZE];
 
     if (fgets(temp, LINE_SIZE, f) == NULL)
     {
-        text[0] = '\0';                     /* make the text empty */
+        text[0] = '\0';                     // make the text empty
         return 0;
     }
     removeNewline(temp);
 
-    strncpy(text, temp, size - 1);          /* safe copy */
+    strncpy(text, temp, size - 1);          // safe copy 
     text[size - 1] = '\0';
     return 1;
 }
 
+//PART 6 : QUESTION BANK  (create, save, load, add)
+   
 
-/* ==========================================================================
-   PART 6 : QUESTION BANK  (create, save, load, add)   -- FIXED
-   ========================================================================== */
-
-/* Writes ONE question to an open file. Each value goes on its own line. */
+// Writes ONE question to an open file. Each value goes on its own line.
 void saveOneQuestion(FILE *f, struct Question q)
 {
     int i;
@@ -354,13 +252,13 @@ void saveOneQuestion(FILE *f, struct Question q)
     fprintf(f, "%d\n", q.correct);
 }
 
-/* Writes ALL questions to questions.txt (old content is replaced). */
+// Writes ALL questions to questions.txt (old content is replaced).
 void saveAllQuestions()
 {
     int i;
     FILE *f = fopen(Q_FILE, "w");
 
-    if (f == NULL)                          /* NULL means the file could not open */
+    if (f == NULL)                          // NULL means the file could not open
     {
         printf("Error: cannot write %s\n", Q_FILE);
         return;
@@ -373,7 +271,7 @@ void saveAllQuestions()
     fclose(f);
 }
 
-/* Adds one built-in question into the array. Used only for sample data. */
+// Adds one built-in question into the array. Used only for sample data.
 void addDefault(char subject[], char topic[], int difficulty, char text[],
                 char a[], char b[], char c[], char d[], int correct)
 {
@@ -386,10 +284,10 @@ void addDefault(char subject[], char topic[], int difficulty, char text[],
     strcpy(questions[qCount].option[2], c);
     strcpy(questions[qCount].option[3], d);
     questions[qCount].correct = correct;
-    qCount++;                               /* one more question in the bank */
+    qCount++;                               // one more question in the bank
 }
 
-/* Creates 24 sample questions (used when questions.txt does not exist). */
+// Creates 24 sample questions (used when questions.txt does not exist).
 void loadDefaultQuestions()
 {
     qCount = 0;
@@ -451,11 +349,11 @@ void loadDefaultQuestions()
     addDefault("Computer Science", "Data Structures", 3, "Inorder traversal of a BST visits keys in:",
                "Random order", "Sorted order", "Reverse level order", "Preorder", 2);
 
-    saveAllQuestions();                     /* write them to questions.txt */
+    saveAllQuestions();                     /* this saves all questions to questions.txt */
 }
 
 /*
-   loadQuestions   (FIXED)
+   loadQuestions  
    Reads the question bank from questions.txt into the questions[] array.
    If the file does not exist (first run), the sample questions are created.
    A question is kept only if it is complete and its numbers are valid.
@@ -474,8 +372,8 @@ void loadQuestions()
     {
         while (qCount < MAX_Q)
         {
-            /* Read the 9 lines of one question, in the same order as saved.
-               If the first line cannot be read, the file has ended. */
+            // Read the 9 lines of one question, in the same order as saved.
+            // If the first line cannot be read, the file has ended.
             if (readFileLine(f, q.subject, MAX_LABEL) == 0)
             {
                 break;
@@ -525,7 +423,7 @@ void loadQuestions()
     }
 }
 
-/* Menu option 5: the user types a new question and it is saved.  (FIXED) */
+/* Menu option 5: the user types a new question and it is saved.*/
 void addQuestion()
 {
     struct Question q;
@@ -574,7 +472,7 @@ void addQuestion()
     questions[qCount] = q;                  /* add to the array          */
     qCount++;
 
-    /* FIX: save the WHOLE bank again. This is safer than appending,
+    /* save the WHOLE bank again. This is safer than appending,
        because the file can never end up half-written or joined wrongly. */
     saveAllQuestions();
     printf("Question added successfully. Total questions: %d\n", qCount);
@@ -582,7 +480,7 @@ void addQuestion()
 
 
 /* ==========================================================================
-   PART 7 : STUDENT PROFILE  (login / register)   -- FIXED
+   PART 7 : STUDENT PROFILE  (login / register) 
    ========================================================================== */
 
 /*
