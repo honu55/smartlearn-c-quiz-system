@@ -1,11 +1,11 @@
 
 
-#include <stdio.h>    // printf, fgets, fopen, fprintf
-#include <stdlib.h>   // rand, srand, atoi, atof, exit
+#include <stdio.h>    
+#include <stdlib.h>   
 #include <errno.h>    // errno, ERANGE
-#include <string.h>   // strcpy, strcmp, strlen, strncpy
+#include <string.h>    
 #include <time.h>     // time (for random seed and date)
-#include <ctype.h>    // toupper (turn 'a' into 'A')
+#include <ctype.h>   
 
 
 
