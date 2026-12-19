@@ -19,7 +19,7 @@ SmartLearn is proposed to address these limitations by combining topic-based pra
 
 ## 3. Problem Statement
 
-
+Students often practice questions and take quizzes to evaluate their knowledge. However, receiving only an overall score may not clearly indicate which topics they understand well and which require further improvement. Basic quiz systems may focus primarily on presenting questions and calculating marks without providing topic-wise performance analysis or maintaining records of previous results.
 
 SmartLearn aims to address this problem by providing a structured platform for topic-based multiple-choice question practice, quizzes with different difficulty levels, automatic score and percentage calculation, and identification of students' strong and weak topics. The system will also use file handling to store student information and performance records for future reference.
 
