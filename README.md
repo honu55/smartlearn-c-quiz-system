@@ -5,7 +5,7 @@
 
 **SmartLearn** is a C-based, console-oriented educational application designed to help students practice questions, take quizzes, and evaluate their academic performance. Students can select subjects and topics, answer multiple-choice questions (MCQs), and practice at three difficulty levels: Easy, Medium, Hard and Mixed.
 
-The system automatically calculates scores and percentages, analyzes topic-wise performance to identify strengths and weaknesses, and uses random question selection to provide variation between quizzes. File handling will be used to store student information and results for future reference.
+The system automatically calculates scores and percentages, analyzes topic-wise performance to identify strengths and weaknesses, and uses random question selection to give variation between quizzes. File handling will be used to store student information and results for future reference.
 
 SmartLearn aims to provide a simple, organized learning environment where students can practice independently, assess their knowledge, and identify areas for improvement.
 
